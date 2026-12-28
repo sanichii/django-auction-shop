@@ -38,7 +38,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
-    'django.contrib.messages.middleware.MessageMiddleware',
+    'django.contrib.messages.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
@@ -102,7 +102,7 @@ SESSION_COOKIE_HTTPONLY = True
 
 # Email settings (prints verification links in PyCharm terminal)
 EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
-DEFAULT_FROM_EMAIL = 'noreply@iconmotors.local'
+DEFAULT_FROM_EMAIL = 'noreply@charkhino.local'
 
 # Logging configuration
 LOGGING = {

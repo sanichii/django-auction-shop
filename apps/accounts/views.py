@@ -28,9 +28,9 @@ def _send_verification_email(request, user):
         reverse('accounts:verify_email', kwargs={'uidb64': uid, 'token': token})
     )
     send_mail(
-        subject='تایید حساب کاربری در آیکون موتورز',
+        subject='تایید حساب کاربری در چرخینو',
         message=f'سلام {user.username}،\nبرای تایید ایمیل خود روی لینک زیر کلیک کنید:\n{verify_url}',
-        from_email=getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@iconmotors.local'),
+        from_email=getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@charkhino.local'),
         recipient_list=[user.email],
         fail_silently=False,
     )
