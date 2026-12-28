@@ -100,6 +100,10 @@ SESSION_COOKIE_AGE = 60 * 60 * 24 * 7  # 7 days
 SESSION_SAVE_EVERY_REQUEST = True
 SESSION_COOKIE_HTTPONLY = True
 
+# Email settings (prints verification links in PyCharm terminal)
+EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+DEFAULT_FROM_EMAIL = 'noreply@iconmotors.local'
+
 # Logging configuration
 LOGGING = {
     'version': 1,

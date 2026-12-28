@@ -2,6 +2,7 @@ import logging
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 
@@ -51,17 +52,23 @@ def product_list(request):
         products = products.filter(year__lte=int(year_max))
 
     featured_car = Product.objects.active_auctions().first() or products.first()
+    total_count = products.count()
 
-    # Session: recently viewed car IDs
-    recent_ids = request.session.get('recently_viewed', [])
-    recently_viewed = Product.objects.active().filter(pk__in=recent_ids)
+    paginator = Paginator(products, 8)
+    page_number = request.GET.get('page')
+    page_obj = paginator.get_page(page_number)
+
+    query_params = request.GET.copy()
+    query_params.pop('page', None)
 
     context = {
-        'products': products,
+        'products': page_obj,
+        'page_obj': page_obj,
+        'total_count': total_count,
+        'query_string': query_params.urlencode(),
         'categories': categories,
         'brands': brands,
         'featured_car': featured_car,
-        'recently_viewed': recently_viewed,
         'query': query,
         'selected_category': category_slug,
         'selected_sale_type': sale_type,
@@ -72,7 +79,6 @@ def product_list(request):
     }
     response = render(request, 'catalog/product_list.html', context)
 
-    # Cookie: remember last selected sale_type filter for 7 days
     if 'sale_type' in request.GET:
         if sale_type in (Product.SaleType.DIRECT, Product.SaleType.AUCTION):
             response.set_cookie('preferred_sale_type', sale_type, max_age=60 * 60 * 24 * 7, httponly=True)
@@ -88,7 +94,6 @@ def product_detail(request, pk):
         pk=pk,
     )
 
-    # Session tracking: save up to 5 recently viewed cars
     recent = request.session.get('recently_viewed', [])
     if pk in recent:
         recent.remove(pk)
