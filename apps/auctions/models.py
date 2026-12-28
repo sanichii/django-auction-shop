@@ -5,6 +5,17 @@ from django.db import models
 from apps.catalog.models import Product
 
 
+class BidManager(models.Manager):
+    def for_product(self, product):
+        return self.get_queryset().filter(product=product).select_related('bidder').order_by('-amount', '-created_at')
+
+    def highest_for_product(self, product):
+        return self.for_product(product).first()
+
+    def for_user(self, user):
+        return self.get_queryset().filter(bidder=user).select_related('product').order_by('-created_at')
+
+
 class Bid(models.Model):
     product = models.ForeignKey(
         Product,
@@ -24,6 +35,8 @@ class Bid(models.Model):
         verbose_name='مبلغ پیشنهادی (تومان)',
     )
     created_at = models.DateTimeField(auto_now_add=True, verbose_name='زمان ثبت پیشنهاد')
+
+    objects = BidManager()
 
     class Meta:
         verbose_name = 'پیشنهاد قیمت'

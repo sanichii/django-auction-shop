@@ -1,18 +1,23 @@
+import logging
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
+from apps.auctions.models import Bid
 from apps.catalog.models import Product
 
 from .models import Order
+
+logger = logging.getLogger(__name__)
 
 
 @login_required(login_url='accounts:login')
 @require_POST
 def buy_direct(request, product_id):
-    product = get_object_or_404(Product, pk=product_id, is_active=True)
+    product = get_object_or_404(Product.objects.active(), pk=product_id)
 
     if product.sale_type != Product.SaleType.DIRECT:
         messages.error(request, 'این خودرو به صورت فروش مستقیم عرضه نشده است.')
@@ -29,7 +34,7 @@ def buy_direct(request, product_id):
     with transaction.atomic():
         product.is_sold = True
         product.save(update_fields=['is_sold'])
-        Order.objects.create(
+        order = Order.objects.create(
             buyer=request.user,
             product=product,
             order_type=Order.OrderType.DIRECT,
@@ -37,6 +42,7 @@ def buy_direct(request, product_id):
             status=Order.Status.PAID,
         )
 
+    logger.info('Direct order created: order=%s product=%s buyer=%s price=%s', order.id, product.pk, request.user.username, order.total_price)
     messages.success(request, f'خرید خودروی «{product.title}» با موفقیت انجام شد!')
     return redirect('orders:my_orders')
 
@@ -44,7 +50,7 @@ def buy_direct(request, product_id):
 @login_required(login_url='accounts:login')
 @require_POST
 def finalize_auction(request, product_id):
-    product = get_object_or_404(Product, pk=product_id, is_active=True)
+    product = get_object_or_404(Product.objects.active(), pk=product_id)
 
     if product.sale_type != Product.SaleType.AUCTION or not product.is_auction_ended:
         messages.error(request, 'این مزایده هنوز به پایان نرسیده است.')
@@ -54,7 +60,7 @@ def finalize_auction(request, product_id):
         messages.info(request, 'نتیجه این مزایده قبلاً نهایی شده است.')
         return redirect('catalog:product_detail', pk=product.pk)
 
-    highest_bid = product.bids.select_related('bidder').order_by('-amount', '-created_at').first()
+    highest_bid = Bid.objects.highest_for_product(product)
     if not highest_bid:
         messages.warning(request, 'هیچ پیشنهادی برای این مزایده ثبت نشده است.')
         return redirect('catalog:product_detail', pk=product.pk)
@@ -62,7 +68,7 @@ def finalize_auction(request, product_id):
     with transaction.atomic():
         product.is_sold = True
         product.save(update_fields=['is_sold'])
-        Order.objects.create(
+        order = Order.objects.create(
             buyer=highest_bid.bidder,
             product=product,
             order_type=Order.OrderType.AUCTION_WIN,
@@ -70,6 +76,7 @@ def finalize_auction(request, product_id):
             status=Order.Status.PENDING,
         )
 
+    logger.info('Auction finalized: order=%s product=%s winner=%s amount=%s', order.id, product.pk, highest_bid.bidder.username, highest_bid.amount)
     messages.success(
         request,
         f'مزایده نهایی شد! برنده: {highest_bid.bidder.username} با مبلغ {highest_bid.amount:,} تومان.',
@@ -79,5 +86,5 @@ def finalize_auction(request, product_id):
 
 @login_required(login_url='accounts:login')
 def my_orders(request):
-    orders = Order.objects.filter(buyer=request.user).select_related('product', 'product__seller')
+    orders = Order.objects.for_buyer(request.user)
     return render(request, 'orders/my_orders.html', {'orders': orders})

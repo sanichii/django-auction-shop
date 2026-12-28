@@ -25,6 +25,40 @@ class Category(models.Model):
         return self.name
 
 
+class ProductManager(models.Manager):
+    def active(self):
+        return self.get_queryset().filter(is_active=True)
+
+    def available(self):
+        return self.active().filter(is_sold=False)
+
+    def direct_sales(self):
+        return self.active().filter(sale_type=Product.SaleType.DIRECT)
+
+    def active_auctions(self):
+        now = timezone.now()
+        return self.active().filter(
+            sale_type=Product.SaleType.AUCTION,
+            is_sold=False,
+            auction_start__lte=now,
+            auction_end__gte=now,
+        )
+
+    def ended_auctions(self):
+        now = timezone.now()
+        return self.active().filter(
+            sale_type=Product.SaleType.AUCTION,
+            auction_end__lt=now,
+        )
+
+    def upcoming_auctions(self):
+        now = timezone.now()
+        return self.active().filter(
+            sale_type=Product.SaleType.AUCTION,
+            auction_start__gt=now,
+        )
+
+
 class Product(models.Model):
     class SaleType(models.TextChoices):
         DIRECT = 'direct', 'فروش مستقیم'
@@ -95,6 +129,8 @@ class Product(models.Model):
     is_sold = models.BooleanField(default=False, verbose_name='فروخته‌شده')
     created_at = models.DateTimeField(auto_now_add=True, verbose_name='تاریخ ثبت')
     updated_at = models.DateTimeField(auto_now=True, verbose_name='تاریخ بروزرسانی')
+
+    objects = ProductManager()
 
     class Meta:
         verbose_name = 'خودرو'

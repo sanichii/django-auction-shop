@@ -1,17 +1,23 @@
+import logging
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 
+from apps.auctions.models import Bid
+
 from .forms import ProductForm
 from .models import Category, Product
 
+logger = logging.getLogger(__name__)
+
 
 def product_list(request):
-    products = Product.objects.filter(is_active=True).select_related('category', 'seller')
+    products = Product.objects.active().select_related('category', 'seller')
     categories = Category.objects.all()
     brands = (
-        Product.objects.filter(is_active=True)
+        Product.objects.active()
         .exclude(brand__isnull=True)
         .exclude(brand__exact='')
         .values_list('brand', flat=True)
@@ -21,7 +27,7 @@ def product_list(request):
 
     query = request.GET.get('q', '').strip()
     category_slug = request.GET.get('category', '').strip()
-    sale_type = request.GET.get('sale_type', '').strip()
+    sale_type = request.GET.get('sale_type', request.COOKIES.get('preferred_sale_type', '')).strip()
     selected_brand = request.GET.get('brand', '').strip()
     selected_transmission = request.GET.get('transmission', '').strip()
     year_min = request.GET.get('year_min', '').strip()
@@ -44,13 +50,18 @@ def product_list(request):
     if year_max.isdigit():
         products = products.filter(year__lte=int(year_max))
 
-    featured_car = products.filter(sale_type=Product.SaleType.AUCTION, is_sold=False).first() or products.first()
+    featured_car = Product.objects.active_auctions().first() or products.first()
+
+    # Session: recently viewed car IDs
+    recent_ids = request.session.get('recently_viewed', [])
+    recently_viewed = Product.objects.active().filter(pk__in=recent_ids)
 
     context = {
         'products': products,
         'categories': categories,
         'brands': brands,
         'featured_car': featured_car,
+        'recently_viewed': recently_viewed,
         'query': query,
         'selected_category': category_slug,
         'selected_sale_type': sale_type,
@@ -59,21 +70,37 @@ def product_list(request):
         'year_min': year_min,
         'year_max': year_max,
     }
-    return render(request, 'catalog/product_list.html', context)
+    response = render(request, 'catalog/product_list.html', context)
+
+    # Cookie: remember last selected sale_type filter for 7 days
+    if 'sale_type' in request.GET:
+        if sale_type in (Product.SaleType.DIRECT, Product.SaleType.AUCTION):
+            response.set_cookie('preferred_sale_type', sale_type, max_age=60 * 60 * 24 * 7, httponly=True)
+        else:
+            response.delete_cookie('preferred_sale_type')
+
+    return response
 
 
 def product_detail(request, pk):
     product = get_object_or_404(
-        Product.objects.select_related('category', 'seller'),
+        Product.objects.active().select_related('category', 'seller'),
         pk=pk,
-        is_active=True,
     )
-    similar_products = Product.objects.filter(
-        category=product.category,
-        is_active=True,
-    ).exclude(pk=product.pk)[:4]
 
-    bids = product.bids.select_related('bidder').order_by('-amount', '-created_at')
+    # Session tracking: save up to 5 recently viewed cars
+    recent = request.session.get('recently_viewed', [])
+    if pk in recent:
+        recent.remove(pk)
+    recent.insert(0, pk)
+    request.session['recently_viewed'] = recent[:5]
+    request.session.modified = True
+
+    similar_products = Product.objects.active().filter(category=product.category).exclude(pk=product.pk)[:4]
+    bids = Bid.objects.for_product(product)
+
+    logger.info('Product viewed: id=%s title=%s user=%s', product.pk, product.title, request.user)
+
     context = {
         'product': product,
         'similar_products': similar_products,
@@ -86,6 +113,7 @@ def product_detail(request, pk):
 @login_required(login_url='accounts:login')
 def product_create(request):
     if not request.user.is_seller:
+        logger.warning('Unauthorized product_create attempt by user=%s', request.user.username)
         messages.error(request, 'فقط فروشندگان مجاز به ثبت خودرو هستند.')
         return redirect('catalog:product_list')
 
@@ -94,6 +122,7 @@ def product_create(request):
         form.instance.seller = request.user
         if form.is_valid():
             product = form.save()
+            logger.info('Product created: id=%s title=%s seller=%s', product.pk, product.title, request.user.username)
             messages.success(request, f'خودروی «{product.title}» با موفقیت ثبت شد.')
             return redirect('catalog:product_detail', pk=product.pk)
     else:
