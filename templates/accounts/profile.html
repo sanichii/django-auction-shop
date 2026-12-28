@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}پروفایل کاربری{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h4 class="card-title mb-3">پروفایل من</h4>
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item"><strong>نام کاربری:</strong> {{ user.username }}</li>
+                    <li class="list-group-item"><strong>ایمیل:</strong> {{ user.email }}</li>
+                    <li class="list-group-item"><strong>شماره تماس:</strong> {{ user.phone|default:"ثبت نشده" }}</li>
+                    <li class="list-group-item"><strong>نقش:</strong> {{ user.get_role_display }}</li>
+                    <li class="list-group-item">
+                        <strong>وضعیت ایمیل:</strong>
+                        {% if user.is_email_verified %}
+                            <span class="badge bg-success">تایید شده</span>
+                        {% else %}
+                            <span class="badge bg-secondary">تایید نشده</span>
+                        {% endif %}
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
