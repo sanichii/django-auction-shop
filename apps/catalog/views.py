@@ -1,5 +1,6 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 
 from .forms import ProductForm
@@ -9,24 +10,54 @@ from .models import Category, Product
 def product_list(request):
     products = Product.objects.filter(is_active=True).select_related('category', 'seller')
     categories = Category.objects.all()
+    brands = (
+        Product.objects.filter(is_active=True)
+        .exclude(brand__isnull=True)
+        .exclude(brand__exact='')
+        .values_list('brand', flat=True)
+        .distinct()
+        .order_by('brand')
+    )
 
     query = request.GET.get('q', '').strip()
     category_slug = request.GET.get('category', '').strip()
     sale_type = request.GET.get('sale_type', '').strip()
+    selected_brand = request.GET.get('brand', '').strip()
+    selected_transmission = request.GET.get('transmission', '').strip()
+    year_min = request.GET.get('year_min', '').strip()
+    year_max = request.GET.get('year_max', '').strip()
 
     if query:
-        products = products.filter(title__icontains=query)
+        products = products.filter(
+            Q(title__icontains=query) | Q(brand__icontains=query) | Q(model_name__icontains=query)
+        )
     if category_slug:
         products = products.filter(category__slug=category_slug)
     if sale_type in (Product.SaleType.DIRECT, Product.SaleType.AUCTION):
         products = products.filter(sale_type=sale_type)
+    if selected_brand:
+        products = products.filter(brand__iexact=selected_brand)
+    if selected_transmission in (Product.Transmission.AUTOMATIC, Product.Transmission.MANUAL):
+        products = products.filter(transmission=selected_transmission)
+    if year_min.isdigit():
+        products = products.filter(year__gte=int(year_min))
+    if year_max.isdigit():
+        products = products.filter(year__lte=int(year_max))
+
+    featured_car = products.filter(sale_type=Product.SaleType.AUCTION, is_sold=False).first() or products.first()
 
     context = {
         'products': products,
         'categories': categories,
+        'brands': brands,
+        'featured_car': featured_car,
         'query': query,
         'selected_category': category_slug,
         'selected_sale_type': sale_type,
+        'selected_brand': selected_brand,
+        'selected_transmission': selected_transmission,
+        'year_min': year_min,
+        'year_max': year_max,
     }
     return render(request, 'catalog/product_list.html', context)
 
@@ -55,7 +86,7 @@ def product_detail(request, pk):
 @login_required(login_url='accounts:login')
 def product_create(request):
     if not request.user.is_seller:
-        messages.error(request, 'فقط فروشندگان مجاز به ثبت کالا هستند.')
+        messages.error(request, 'فقط فروشندگان مجاز به ثبت خودرو هستند.')
         return redirect('catalog:product_list')
 
     if request.method == 'POST':
@@ -63,7 +94,7 @@ def product_create(request):
         form.instance.seller = request.user
         if form.is_valid():
             product = form.save()
-            messages.success(request, f'کالای «{product.title}» با موفقیت ثبت شد.')
+            messages.success(request, f'خودروی «{product.title}» با موفقیت ثبت شد.')
             return redirect('catalog:product_detail', pk=product.pk)
     else:
         form = ProductForm()

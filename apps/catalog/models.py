@@ -30,6 +30,15 @@ class Product(models.Model):
         DIRECT = 'direct', 'فروش مستقیم'
         AUCTION = 'auction', 'مزایده'
 
+    class Transmission(models.TextChoices):
+        AUTOMATIC = 'auto', 'اتوماتیک'
+        MANUAL = 'manual', 'دستی'
+
+    class Condition(models.TextChoices):
+        NEW = 'new', 'صفر کیلومتر'
+        EXCELLENT = 'excellent', 'کارکرده - عالی'
+        GOOD = 'good', 'کارکرده - خوب'
+
     seller = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
@@ -41,9 +50,27 @@ class Product(models.Model):
         on_delete=models.SET_NULL,
         null=True,
         related_name='products',
-        verbose_name='دسته‌بندی',
+        verbose_name='کلاس / نوع بدنه',
     )
-    title = models.CharField(max_length=200, verbose_name='عنوان کالا')
+    title = models.CharField(max_length=200, verbose_name='عنوان آگهی')
+    brand = models.CharField(max_length=80, blank=True, null=True, verbose_name='برند')
+    model_name = models.CharField(max_length=100, blank=True, null=True, verbose_name='مدل')
+    year = models.PositiveIntegerField(blank=True, null=True, verbose_name='سال تولید')
+    mileage = models.PositiveIntegerField(default=0, verbose_name='کارکرد (کیلومتر)')
+    transmission = models.CharField(
+        max_length=10,
+        choices=Transmission.choices,
+        default=Transmission.AUTOMATIC,
+        verbose_name='گیربکس',
+    )
+    color = models.CharField(max_length=50, blank=True, null=True, verbose_name='رنگ بدنه')
+    engine = models.CharField(max_length=80, blank=True, null=True, verbose_name='موتور')
+    condition = models.CharField(
+        max_length=15,
+        choices=Condition.choices,
+        default=Condition.EXCELLENT,
+        verbose_name='وضعیت خودرو',
+    )
     description = models.TextField(verbose_name='توضیحات')
     price = models.DecimalField(
         max_digits=14,
@@ -54,7 +81,7 @@ class Product(models.Model):
         upload_to='products/%Y/%m/',
         blank=True,
         null=True,
-        verbose_name='تصویر کالا',
+        verbose_name='تصویر خودرو',
     )
     sale_type = models.CharField(
         max_length=10,
@@ -62,24 +89,16 @@ class Product(models.Model):
         default=SaleType.DIRECT,
         verbose_name='نوع فروش',
     )
-    auction_start = models.DateTimeField(
-        null=True,
-        blank=True,
-        verbose_name='زمان شروع مزایده',
-    )
-    auction_end = models.DateTimeField(
-        null=True,
-        blank=True,
-        verbose_name='زمان پایان مزایده',
-    )
+    auction_start = models.DateTimeField(null=True, blank=True, verbose_name='زمان شروع مزایده')
+    auction_end = models.DateTimeField(null=True, blank=True, verbose_name='زمان پایان مزایده')
     is_active = models.BooleanField(default=True, verbose_name='فعال')
     is_sold = models.BooleanField(default=False, verbose_name='فروخته‌شده')
     created_at = models.DateTimeField(auto_now_add=True, verbose_name='تاریخ ثبت')
     updated_at = models.DateTimeField(auto_now=True, verbose_name='تاریخ بروزرسانی')
 
     class Meta:
-        verbose_name = 'کالا'
-        verbose_name_plural = 'کالاها'
+        verbose_name = 'خودرو'
+        verbose_name_plural = 'خودروها'
         ordering = ['-created_at']
 
     def __str__(self):
@@ -91,7 +110,7 @@ class Product(models.Model):
 
         if self.sale_type == self.SaleType.AUCTION:
             if not self.auction_start or not self.auction_end:
-                raise ValidationError('برای کالای مزایده‌ای، زمان شروع و پایان مزایده الزامی است.')
+                raise ValidationError('برای خودروی مزایده‌ای، زمان شروع و پایان مزایده الزامی است.')
             if self.auction_end <= self.auction_start:
                 raise ValidationError({'auction_end': 'زمان پایان باید بعد از زمان شروع باشد.'})
         else:

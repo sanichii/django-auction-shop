@@ -1,0 +1,288 @@
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap');
+
+:root {
+    --bg-canvas: #0b0d11;
+    --bg-surface: #141820;
+    --bg-elevated: #1c222d;
+    --border-subtle: rgba(255, 255, 255, 0.08);
+    --text-primary: #f5f3ef;
+    --text-secondary: #9aa3b2;
+    --accent-burgundy: #6d101b;
+    --accent-green: #164b34;
+    --accent-espresso: #342223;
+    --accent-cream: #ede3d8;
+    --accent-champagne: #f1dec9;
+    --accent-blue: #1e88ff;
+}
+
+* {
+    font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif;
+}
+
+body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    min-height: 100vh;
+}
+
+/* Navbar */
+.showroom-nav {
+    background: rgba(11, 13, 17, 0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.brand-mark {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 800;
+    color: var(--accent-champagne) !important;
+    letter-spacing: 0.3px;
+}
+
+.brand-badge {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, var(--accent-burgundy), #a31d2d);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    font-weight: 800;
+    color: var(--accent-cream);
+}
+
+.showroom-nav .nav-link {
+    color: var(--text-secondary);
+    font-weight: 500;
+    transition: color 0.2s ease;
+}
+
+.showroom-nav .nav-link:hover {
+    color: var(--accent-champagne);
+}
+
+.btn-live-pill {
+    background: linear-gradient(135deg, #8b1423, var(--accent-burgundy));
+    color: #fff !important;
+    border: none;
+    border-radius: 999px;
+    padding: 0.42rem 1.1rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.btn-cream {
+    background-color: var(--accent-champagne);
+    color: #1a1212 !important;
+    border: none;
+    border-radius: 999px;
+    font-weight: 700;
+    padding: 0.55rem 1.35rem;
+    transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.btn-cream:hover {
+    opacity: 0.92;
+    transform: translateY(-1px);
+}
+
+.btn-bid {
+    background: var(--accent-blue);
+    color: #fff !important;
+    border: none;
+    border-radius: 10px;
+    font-weight: 600;
+    padding: 0.55rem 1.1rem;
+}
+
+.btn-bid:hover {
+    background: #0d74e7;
+}
+
+/* Hero Banner (HA / Ferrari 250 GT inspired) */
+.hero-showcase {
+    position: relative;
+    border-radius: 22px;
+    overflow: hidden;
+    background: radial-gradient(circle at 30% 45%, #6d101b 0%, #2a0a0e 52%, #0b0d11 100%);
+    border: 1px solid var(--border-subtle);
+    min-height: 360px;
+}
+
+.hero-eyebrow {
+    color: var(--accent-champagne);
+    opacity: 0.8;
+    font-size: 0.8rem;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+}
+
+.hero-title {
+    font-size: clamp(1.9rem, 3.6vw, 3rem);
+    font-weight: 800;
+    color: #fff;
+}
+
+.hero-image-wrap img {
+    width: 100%;
+    max-height: 320px;
+    object-fit: cover;
+    border-radius: 16px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+/* Surfaces & Cards (Avtomat inspired) */
+.surface-card {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 16px;
+    color: var(--text-primary);
+}
+
+.filter-panel {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 16px;
+    padding: 1.25rem;
+    position: sticky;
+    top: 84px;
+}
+
+.filter-panel .form-label {
+    color: var(--text-secondary);
+    font-size: 0.82rem;
+    margin-bottom: 0.35rem;
+}
+
+.form-control, .form-select {
+    background-color: var(--bg-elevated) !important;
+    border: 1px solid var(--border-subtle) !important;
+    color: var(--text-primary) !important;
+    border-radius: 10px;
+}
+
+.form-control::placeholder {
+    color: #6b7485 !important;
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: var(--accent-champagne) !important;
+    box-shadow: 0 0 0 0.15rem rgba(241, 222, 201, 0.18) !important;
+}
+
+/* Vehicle Row Card */
+.vehicle-card {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 16px;
+    overflow: hidden;
+    transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.vehicle-card:hover {
+    border-color: rgba(241, 222, 201, 0.32);
+    transform: translateY(-2px);
+}
+
+.vehicle-thumb {
+    width: 100%;
+    height: 195px;
+    object-fit: cover;
+    border-radius: 12px;
+    background-color: #d9dde3;
+}
+
+.vehicle-thumb-placeholder {
+    width: 100%;
+    height: 195px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #1f2530, #12161d);
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+}
+
+.pill-live {
+    background: rgba(163, 29, 45, 0.25);
+    color: #ff6b7b;
+    border: 1px solid rgba(255, 107, 123, 0.35);
+    border-radius: 999px;
+    padding: 0.22rem 0.65rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.pill-direct {
+    background: rgba(22, 75, 52, 0.35);
+    color: #5ee6a6;
+    border: 1px solid rgba(94, 230, 166, 0.3);
+    border-radius: 999px;
+    padding: 0.22rem 0.65rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.pill-meta {
+    background: var(--bg-elevated);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-subtle);
+    border-radius: 999px;
+    padding: 0.22rem 0.65rem;
+    font-size: 0.75rem;
+}
+
+.price-box {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    padding: 1rem;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.spec-mini {
+    color: var(--text-secondary);
+    font-size: 0.84rem;
+}
+
+/* Override Bootstrap defaults for dark theme */
+.card {
+    background-color: var(--bg-surface);
+    border-color: var(--border-subtle);
+    color: var(--text-primary);
+}
+
+.list-group-item {
+    background-color: transparent;
+    color: var(--text-primary);
+    border-color: var(--border-subtle);
+}
+
+.table {
+    color: var(--text-primary);
+    --bs-table-bg: transparent;
+    --bs-table-hover-bg: rgba(255, 255, 255, 0.04);
+    --bs-table-border-color: var(--border-subtle);
+}
+
+/* Editorial cream surface for luxury detail view */
+.editorial-panel {
+    background-color: var(--accent-cream);
+    color: #241918;
+    border-radius: 20px;
+}
+
+.editorial-panel .spec-row {
+    border-bottom: 1px solid rgba(52, 34, 35, 0.16);
+    padding: 0.75rem 0;
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.95rem;
+}
