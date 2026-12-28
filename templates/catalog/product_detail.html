@@ -1,83 +1,230 @@
 {% extends "base.html" %}
-{% block title %}{{ product.title }}{% endblock %}
+{% load humanize %}
+{% block title %}{{ product.title }} | آیکون موتورز{% endblock %}
 
 {% block content %}
-<div class="row g-4">
-    <div class="col-md-5">
-        <div class="card shadow-sm">
+<div class="mb-3">
+    <a href="{% url 'catalog:product_list' %}" class="text-decoration-none small" style="color: var(--accent-champagne);">
+        → بازگشت به نمایشگاه خودروها
+    </a>
+</div>
+
+<!-- Luxury Editorial Card -->
+<div class="editorial-panel overflow-hidden shadow-lg mb-4">
+    <div class="row g-0 align-items-stretch">
+        <!-- Info Column (Cream surface) -->
+        <div class="col-lg-6 p-4 p-lg-5 d-flex flex-column justify-content-between">
+            <div>
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                    <span class="small text-uppercase fw-semibold opacity-75">
+                        {{ product.category.name|default:"کالکشن خودرو" }} • LOT {{ product.pk|stringformat:"02d" }}
+                    </span>
+                    {% if product.sale_type == 'auction' %}
+                        <span class="badge rounded-pill" style="background: var(--accent-burgundy);">
+                            {% if product.is_sold or product.is_auction_ended %}مزایده پایان‌یافته{% elif product.is_auction_active %}مزایده زنده{% else %}به‌زودی{% endif %}
+                        </span>
+                    {% else %}
+                        <span class="badge rounded-pill" style="background: var(--accent-green);">فروش مستقیم</span>
+                    {% endif %}
+                </div>
+
+                <h1 class="fw-bold mb-1" style="font-size: 2.2rem;">{{ product.title }}</h1>
+                <p class="small opacity-75 mb-4">
+                    {{ product.year|default:"" }}{% if product.brand %} • {{ product.brand }}{% endif %} • فروشنده: {{ product.seller.username }}
+                </p>
+
+                <p class="mb-4" style="line-height: 1.85; color: #3d2e2d;">
+                    {{ product.description }}
+                </p>
+
+                <!-- Spec Rows -->
+                <div class="mb-4">
+                    <div class="spec-row">
+                        <span class="opacity-75">موتور</span>
+                        <span class="fw-semibold">{{ product.engine|default:"-" }}</span>
+                    </div>
+                    <div class="spec-row">
+                        <span class="opacity-75">گیربکس</span>
+                        <span class="fw-semibold">{{ product.get_transmission_display }}</span>
+                    </div>
+                    <div class="spec-row">
+                        <span class="opacity-75">کارکرد</span>
+                        <span class="fw-semibold">{{ product.mileage|intcomma }} کیلومتر</span>
+                    </div>
+                    <div class="spec-row">
+                        <span class="opacity-75">رنگ بدنه</span>
+                        <span class="fw-semibold">{{ product.color|default:"-" }}</span>
+                    </div>
+                    <div class="spec-row border-bottom-0">
+                        <span class="opacity-75">وضعیت</span>
+                        <span class="fw-semibold">{{ product.get_condition_display }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Area -->
+            <div class="pt-3 border-top border-dark border-opacity-10">
+                {% if product.sale_type == 'auction' %}
+                    <div class="row g-3 mb-3">
+                        <div class="col-7">
+                            <div class="small text-uppercase opacity-75">زمان باقی‌مانده</div>
+                            <div id="auction-countdown" class="fs-5 fw-bold"
+                                 data-end="{{ product.auction_end|date:'c' }}"
+                                 data-active="{{ product.is_auction_active|yesno:'true,false' }}"
+                                 data-ended="{{ product.is_auction_ended|yesno:'true,false' }}">
+                                {% if product.is_auction_ended or product.is_sold %}پایان یافته{% else %}در حال محاسبه...{% endif %}
+                            </div>
+                        </div>
+                        <div class="col-5">
+                            <div class="small text-uppercase opacity-75">تعداد پیشنهاد</div>
+                            <div class="fs-5 fw-bold">{{ bids.count }}</div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="small opacity-75">بالاترین پیشنهاد فعلی</div>
+                        <div class="fs-3 fw-bold">{{ product.current_price|intcomma }} تومان</div>
+                    </div>
+
+                    {% if product.is_sold %}
+                        <div class="alert alert-dark rounded-4 mb-0">
+                            این مزایده به پایان رسیده است.
+                            {% if highest_bid %}
+                                برنده: <strong>{{ highest_bid.bidder.username }}</strong>
+                                ({{ highest_bid.amount|intcomma }} تومان)
+                            {% endif %}
+                        </div>
+                    {% elif product.is_auction_active %}
+                        {% if user.is_authenticated %}
+                            {% if user.id != product.seller_id %}
+                                <form method="post" action="{% url 'auctions:place_bid' product.pk %}" class="d-flex gap-2">
+                                    {% csrf_token %}
+                                    <input type="number" name="amount" class="form-control bg-white text-dark border-dark border-opacity-25 rounded-pill px-3"
+                                           placeholder="پیشنهاد جدید (تومان)..." required>
+                                    <button type="submit" class="btn rounded-pill px-4 fw-bold text-white" style="background: #241918; white-space: nowrap;">
+                                        ثبت پیشنهاد ←
+                                    </button>
+                                </form>
+                            {% else %}
+                                <div class="alert alert-warning rounded-4 mb-0 small">شما فروشنده این خودرو هستید و می‌توانید پیشنهادها را در پایین صفحه ببینید.</div>
+                            {% endif %}
+                        {% else %}
+                            <a href="{% url 'accounts:login' %}" class="btn rounded-pill px-4 py-2 fw-bold text-white" style="background: #241918;">
+                                برای ثبت پیشنهاد وارد شوید ←
+                            </a>
+                        {% endif %}
+                    {% elif product.is_auction_ended %}
+                        {% if user.is_authenticated %}
+                            <form method="post" action="{% url 'orders:finalize_auction' product.pk %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn rounded-pill px-4 py-2 fw-bold text-white" style="background: var(--accent-burgundy);">
+                                    نهایی کردن مزایده و اعلام برنده
+                                </button>
+                            </form>
+                        {% endif %}
+                    {% else %}
+                        <div class="alert alert-secondary rounded-4 mb-0 small">
+                            زمان شروع مزایده: {{ product.auction_start|date:"Y/m/d H:i" }}
+                        </div>
+                    {% endif %}
+                {% else %}
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                        <div>
+                            <div class="small opacity-75">قیمت فروش مستقیم</div>
+                            <div class="fs-3 fw-bold">{{ product.price|intcomma }} تومان</div>
+                        </div>
+
+                        {% if product.is_sold %}
+                            <span class="badge bg-danger rounded-pill px-3 py-2 fs-6">فروخته‌شده</span>
+                        {% elif user.is_authenticated %}
+                            {% if user.id != product.seller_id %}
+                                <form method="post" action="{% url 'orders:buy_direct' product.pk %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn rounded-pill px-4 py-2 fw-bold text-white" style="background: var(--accent-green);">
+                                        خرید نقدی خودرو ←
+                                    </button>
+                                </form>
+                            {% endif %}
+                        {% else %}
+                            <a href="{% url 'accounts:login' %}" class="btn rounded-pill px-4 py-2 fw-bold text-white" style="background: #241918;">
+                                برای خرید وارد شوید ←
+                            </a>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Visual Column -->
+        <div class="col-lg-6 d-flex align-items-center justify-content-center" style="background: #1a0c0e; min-height: 360px;">
             {% if product.image %}
-                <img src="{{ product.image.url }}" class="card-img-top" alt="{{ product.title }}">
+                <img src="{{ product.image.url }}" class="w-100 h-100" style="object-fit: cover; max-height: 620px;" alt="{{ product.title }}">
             {% else %}
-                <div class="bg-secondary text-white d-flex align-items-center justify-content-center" style="height: 320px;">
-                    بدون تصویر
+                <div class="text-center p-5" style="color: var(--accent-champagne);">
+                    <div class="display-6 fw-bold opacity-50 mb-2">{{ product.brand|default:"ICON MOTORS" }}</div>
+                    <div class="small opacity-50">تصویر خودرو هنوز بارگذاری نشده است</div>
                 </div>
             {% endif %}
         </div>
     </div>
-
-    <div class="col-md-7">
-        <div class="card shadow-sm p-4">
-            <div class="mb-2">
-                {% if product.sale_type == 'auction' %}
-                    <span class="badge bg-warning text-dark">مزایده</span>
-                {% else %}
-                    <span class="badge bg-success">فروش مستقیم</span>
-                {% endif %}
-                {% if product.is_sold %}
-                    <span class="badge bg-danger">فروخته‌شده</span>
-                {% endif %}
-            </div>
-
-            <h3>{{ product.title }}</h3>
-            <p class="text-muted small">
-                فروشنده: {{ product.seller.username }} |
-                دسته‌بندی: {{ product.category.name|default:"نامشخص" }}
-            </p>
-            <p>{{ product.description }}</p>
-
-            <hr>
-            {% if product.sale_type == 'auction' %}
-                <p class="mb-1"><strong>قیمت پایه:</strong> {{ product.price }} تومان</p>
-                <p class="mb-1"><strong>بالاترین پیشنهاد فعلی:</strong> {{ product.current_price }} تومان</p>
-                <p class="mb-1"><strong>زمان شروع:</strong> {{ product.auction_start|date:"Y/m/d H:i" }}</p>
-                <p class="mb-3"><strong>زمان پایان:</strong> {{ product.auction_end|date:"Y/m/d H:i" }}</p>
-            {% else %}
-                <h4 class="text-success mb-3">{{ product.price }} تومان</h4>
-            {% endif %}
-
-            {% block product_actions %}{% endblock %}
-        </div>
-    </div>
 </div>
 
+<!-- Bid History -->
 {% if product.sale_type == 'auction' %}
-    <div class="card shadow-sm mt-4 p-4">
-        <h5 class="mb-3">تاریخچه پیشنهادهای قیمت ({{ bids.count }})</h5>
-        <ul class="list-group list-group-flush">
-            {% for bid in bids %}
-                <li class="list-group-item d-flex justify-content-between">
-                    <span>{{ bid.bidder.username }}</span>
-                    <span class="fw-bold">{{ bid.amount }} تومان</span>
-                    <span class="text-muted small">{{ bid.created_at|date:"Y/m/d H:i" }}</span>
-                </li>
-            {% empty %}
-                <li class="list-group-item text-muted">هنوز پیشنهادی ثبت نشده است.</li>
-            {% endfor %}
-        </ul>
+    <div class="surface-card p-4 mb-4">
+        <h5 class="fw-bold mb-3">تاریخچه پیشنهادهای قیمت ({{ bids.count }})</h5>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr class="text-secondary small">
+                        <th>رتبه</th>
+                        <th>پیشنهاددهنده</th>
+                        <th>مبلغ پیشنهادی</th>
+                        <th>زمان ثبت</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for bid in bids %}
+                        <tr>
+                            <td>
+                                {% if forloop.first %}
+                                    <span class="badge rounded-pill" style="background: var(--accent-green);">بالاترین</span>
+                                {% else %}
+                                    #{{ forloop.counter }}
+                                {% endif %}
+                            </td>
+                            <td>{{ bid.bidder.username }}</td>
+                            <td class="fw-bold">{{ bid.amount|intcomma }} تومان</td>
+                            <td class="text-secondary small">{{ bid.created_at|date:"Y/m/d H:i" }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="4" class="text-center text-secondary py-4">هنوز پیشنهادی ثبت نشده است.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
     </div>
 {% endif %}
 
+<!-- Similar Cars -->
 {% if similar_products %}
-    <div class="mt-5">
-        <h5 class="mb-3">کالاهای مشابه</h5>
+    <div class="mt-4">
+        <h5 class="fw-bold mb-3">خودروهای مشابه</h5>
         <div class="row row-cols-1 row-cols-md-4 g-3">
             {% for item in similar_products %}
                 <div class="col">
-                    <div class="card h-100 shadow-sm">
-                        <div class="card-body">
-                            <h6 class="card-title">{{ item.title }}</h6>
-                            <p class="small text-primary mb-2">{{ item.current_price }} تومان</p>
-                            <a href="{% url 'catalog:product_detail' item.pk %}" class="btn btn-outline-secondary btn-sm">مشاهده</a>
+                    <div class="vehicle-card p-3 h-100 d-flex flex-column justify-content-between">
+                        <div>
+                            <div class="small text-secondary mb-1">{{ item.brand|default:"" }} {{ item.year|default:"" }}</div>
+                            <h6 class="fw-bold">{{ item.title }}</h6>
+                        </div>
+                        <div class="mt-3">
+                            <div class="small fw-semibold mb-2" style="color: var(--accent-champagne);">
+                                {{ item.current_price|intcomma }} تومان
+                            </div>
+                            <a href="{% url 'catalog:product_detail' item.pk %}" class="btn btn-sm btn-outline-light rounded-pill w-100">مشاهده</a>
                         </div>
                     </div>
                 </div>
@@ -85,4 +232,31 @@
         </div>
     </div>
 {% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const el = document.getElementById('auction-countdown');
+    if (!el || el.dataset.active !== 'true') return;
+
+    const endTime = new Date(el.dataset.end).getTime();
+
+    function updateTimer() {
+        const diff = endTime - Date.now();
+        if (diff <= 0) {
+            el.textContent = 'پایان یافته';
+            return;
+        }
+        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+        const mins = Math.floor((diff / (1000 * 60)) % 60);
+        const secs = Math.floor((diff / 1000) % 60);
+        el.textContent = `${days} روز • ${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    updateTimer();
+    setInterval(updateTimer, 1000);
+})();
+</script>
 {% endblock %}
