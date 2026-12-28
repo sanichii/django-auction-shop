@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}{{ product.title }}{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-md-5">
+        <div class="card shadow-sm">
+            {% if product.image %}
+                <img src="{{ product.image.url }}" class="card-img-top" alt="{{ product.title }}">
+            {% else %}
+                <div class="bg-secondary text-white d-flex align-items-center justify-content-center" style="height: 320px;">
+                    بدون تصویر
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-md-7">
+        <div class="card shadow-sm p-4">
+            <div class="mb-2">
+                {% if product.sale_type == 'auction' %}
+                    <span class="badge bg-warning text-dark">مزایده</span>
+                {% else %}
+                    <span class="badge bg-success">فروش مستقیم</span>
+                {% endif %}
+                {% if product.is_sold %}
+                    <span class="badge bg-danger">فروخته‌شده</span>
+                {% endif %}
+            </div>
+
+            <h3>{{ product.title }}</h3>
+            <p class="text-muted small">
+                فروشنده: {{ product.seller.username }} |
+                دسته‌بندی: {{ product.category.name|default:"نامشخص" }}
+            </p>
+            <p>{{ product.description }}</p>
+
+            <hr>
+            {% if product.sale_type == 'auction' %}
+                <p class="mb-1"><strong>قیمت پایه:</strong> {{ product.price }} تومان</p>
+                <p class="mb-1"><strong>بالاترین پیشنهاد فعلی:</strong> {{ product.current_price }} تومان</p>
+                <p class="mb-1"><strong>زمان شروع:</strong> {{ product.auction_start|date:"Y/m/d H:i" }}</p>
+                <p class="mb-3"><strong>زمان پایان:</strong> {{ product.auction_end|date:"Y/m/d H:i" }}</p>
+            {% else %}
+                <h4 class="text-success mb-3">{{ product.price }} تومان</h4>
+            {% endif %}
+
+            {% block product_actions %}{% endblock %}
+        </div>
+    </div>
+</div>
+
+{% if product.sale_type == 'auction' %}
+    <div class="card shadow-sm mt-4 p-4">
+        <h5 class="mb-3">تاریخچه پیشنهادهای قیمت ({{ bids.count }})</h5>
+        <ul class="list-group list-group-flush">
+            {% for bid in bids %}
+                <li class="list-group-item d-flex justify-content-between">
+                    <span>{{ bid.bidder.username }}</span>
+                    <span class="fw-bold">{{ bid.amount }} تومان</span>
+                    <span class="text-muted small">{{ bid.created_at|date:"Y/m/d H:i" }}</span>
+                </li>
+            {% empty %}
+                <li class="list-group-item text-muted">هنوز پیشنهادی ثبت نشده است.</li>
+            {% endfor %}
+        </ul>
+    </div>
+{% endif %}
+
+{% if similar_products %}
+    <div class="mt-5">
+        <h5 class="mb-3">کالاهای مشابه</h5>
+        <div class="row row-cols-1 row-cols-md-4 g-3">
+            {% for item in similar_products %}
+                <div class="col">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-body">
+                            <h6 class="card-title">{{ item.title }}</h6>
+                            <p class="small text-primary mb-2">{{ item.current_price }} تومان</p>
+                            <a href="{% url 'catalog:product_detail' item.pk %}" class="btn btn-outline-secondary btn-sm">مشاهده</a>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+{% endif %}
+{% endblock %}
