@@ -1,3 +1,11 @@
 from django.contrib import admin
 
-# Register your models here.
+from .models import Order
+
+
+@admin.register(Order)
+class OrderAdmin(admin.ModelAdmin):
+    list_display = ('id', 'product', 'buyer', 'order_type', 'total_price', 'status', 'created_at')
+    list_filter = ('order_type', 'status', 'created_at')
+    search_fields = ('product__title', 'buyer__username')
+    readonly_fields = ('created_at',)
