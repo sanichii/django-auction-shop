@@ -4,24 +4,24 @@
 
 ```mermaid
 flowchart TD
-    A["کاربر مهمان"] <-- B["ثبت نام یا ورود در accounts"]
-    B <-- C{"تشخیص نقش کاربر"}
+    A["Guest User"] <-- B["Register or Login (accounts)"]
+    B <-- C{"User Role"}
 
-    C <--|"فروشنده"| D["داشبورد فروشنده"]
-    D <-- E["ثبت کالا در catalog"]
-    E <-- F{"نوع فروش"}
-    F <--|"فروش مستقیم"| G["انتشار به عنوان فروش مستقیم"]
-    F <--|"مزایده"| H["تعیین زمان شروع و پایان مزایده"]
-    D <-- I["مشاهده کالاها و پیشنهادهای مزایده"]
+    C <--|"Seller"| D["Seller Dashboard"]
+    D <-- E["Create Product (catalog)"]
+    E <-- F{"Sale Type"}
+    F <--|"Direct Sale"| G["Publish Direct Sale Product"]
+    F <--|"Auction"| H["Set Auction Start and End Time"]
+    D <-- I["View My Products and Bids"]
 
-    C <--|"خریدار"| J["مشاهده و جستجوی کالا در catalog"]
-    J <-- K["مشاهده جزئیات کالا"]
-    K <-- L{"نوع فروش کالا"}
-    L <--|"فروش مستقیم"| M["ثبت خرید مستقیم در orders"]
-    L <--|"مزایده فعال"| N["ثبت پیشنهاد قیمت در auctions"]
-    N <-- O{"پایان زمان مزایده"}
-    O <--|"بله"| P["تعیین برنده و ثبت سفارش در orders"]
-    P <-- Q["مشاهده نتیجه مزایده"]
+    C <--|"Buyer"| J["Browse and Search Products (catalog)"]
+    J <-- K["View Product Details"]
+    K <-- L{"Sale Type"}
+    L <--|"Direct Sale"| M["Create Direct Order (orders)"]
+    L <--|"Active Auction"| N["Place Bid (auctions)"]
+    N <-- O{"Auction Ended?"}
+    O <--|"Yes"| P["Select Winner and Create Order (orders)"]
+    P <-- Q["View Auction Result"]
 ```
 
 ## فرآیندهای وب‌سایت به تفکیک وب‌اپلیکیشن
